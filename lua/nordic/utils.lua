@@ -109,10 +109,19 @@ end
 --- For more information see `platforms/init.lua`
 ---@param str string template string
 ---@param table table key value pairs to replace in the string
+---@return string
 function M.template(str, table)
     return (
         str:gsub('($%b{})', function(w)
-            return vim.tbl_get(table, unpack(vim.split(w:sub(3, -2), '.', { plain = true }))) or w
+            local res = vim.tbl_get(table, unpack(vim.split(w:sub(3, -2), '.', { plain = true })))
+
+            if not res then
+                io.stderr:write(
+                    "\n  \27[1;31m[ERROR]\27[0m Found template string in template that doesn't match any colors: " .. w
+                )
+            end
+
+            return res or w
         end)
     )
 end
