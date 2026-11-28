@@ -1,12 +1,17 @@
 name: Generate docs, format and platforms
 
 on:
+  pull_request:
   push:
     branches: ["main"]
 
+concurrency:
+  group: docs-and-fmt-${{ github.event.pull_request.number || github.ref }}
+  # Cancel superseded PR runs, but never cancel a run that may be pushing
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   docs-and-fmt:
-    if: github.event != 'pull_request'
     name: Generate docs and format
     runs-on: ubuntu-latest
     permissions:
@@ -14,16 +19,18 @@ jobs:
       contents: write
 
     steps:
+      # only needed for pushing
       - uses: actions/create-github-app-token@v1
+        if: github.event_name == 'push'
         id: app-token
         with:
           app-id: ${{ vars.NORDIC_BOT_APP_ID }}
           private-key: ${{ secrets.NORDIC_BOT_PRIVATE_KEY }}
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
-          token: ${{ steps.app-token.outputs.token }}
-          
+          token: ${{ steps.app-token.outputs.token || github.token }}
+
       - name: Install Neovim
         shell: bash
         run: |
@@ -32,7 +39,7 @@ jobs:
           cd /tmp/nvim
           chmod a+x ./nvim.appimage
           ./nvim.appimage --appimage-extract
-          echo "/tmp/nvim/squashfs-root/usr/bin/" >> $GITHUB_PATH
+          echo "/tmp/nvim/squashfs-root/usr/bin/" >> "$GITHUB_PATH"
 
       - name: Panvimdoc generate
         uses: kdheepak/panvimdoc@main
@@ -47,9 +54,11 @@ jobs:
 
       - name: Generate platform files
         run: "./platforms.sh"
-        
+
+      # only commit the changes on push
       - name: Push changes
-        uses: stefanzweifel/git-auto-commit-action@v4
+        if: github.event_name == 'push'
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "CI(bot): generate docs, format and platforms"
           commit_user_name: "github-actions[bot]"
