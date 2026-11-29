@@ -1,5 +1,5 @@
 *nordic.nvim.txt*
-                              For NVIM v0.8.0    Last change: 2026 November 28
+                              For NVIM v0.8.0    Last change: 2026 November 29
 
 ==============================================================================
 Table of Contents                              *nordic.nvim-table-of-contents*
